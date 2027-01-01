@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 import sys
-import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -13,6 +12,14 @@ from fastapi.testclient import TestClient
 
 # Ensure backend package is importable from repo root
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    """Make the call result available during Selenium fixture cleanup."""
+    outcome = yield
+    if call.when == "call":
+        item.rep_call = outcome.get_result()
 
 
 @pytest.fixture

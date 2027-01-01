@@ -90,13 +90,6 @@ def _write_diagnostics(driver, test_name: str) -> None:
     )
 
 
-@pytest.hookimpl(hookwrapper=True)
-def pytest_runtest_makereport(item, call):
-    outcome = yield
-    report = outcome.get_result()
-    setattr(item, f"rep_{report.when}", report)
-
-
 def _chrome_available() -> bool:
     """Extensions require a real Chrome binary; headless-shell is not enough."""
     if os.getenv("GRANDASSIST_SKIP_SELENIUM"):
@@ -165,9 +158,11 @@ def driver(request):
     try:
         yield drv
     finally:
-        if getattr(request.node, "rep_call", None) and request.node.rep_call.failed:
-            _write_diagnostics(drv, request.node.nodeid)
-        drv.quit()
+        try:
+            if getattr(request.node, "rep_call", None) and request.node.rep_call.failed:
+                _write_diagnostics(drv, request.node.nodeid)
+        finally:
+            drv.quit()
 
 
 def _open_sidebar(driver, local_page: str) -> None:
