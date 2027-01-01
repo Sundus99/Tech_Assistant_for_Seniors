@@ -79,7 +79,7 @@ app.add_middleware(
 
 # ---- Schemas ----
 class UserRequest(BaseModel):
-    user_input: str = Field(..., min_length=1, max_length=2000)
+    user_input: str = Field(..., min_length=1, max_length=2000, pattern=r"\S")
     session_id: str | None = None
 
 

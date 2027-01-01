@@ -100,6 +100,11 @@ class TestChatEndpoint:
         resp = client.post("/chat", json={"user_input": ""})
         assert resp.status_code == 422  # pydantic min_length=1
 
+    def test_blank_transcript_rejected_before_routing(self, client) -> None:
+        resp = client.post("/chat", json={"user_input": " \t\n "})
+        assert resp.status_code == 422
+        assert client.get("/metrics").json()["total_requests"] == 0
+
     def test_oversized_input_rejected(self, client) -> None:
         resp = client.post("/chat", json={"user_input": "x" * 3000})
         assert resp.status_code == 422
