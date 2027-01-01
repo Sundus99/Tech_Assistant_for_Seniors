@@ -126,6 +126,23 @@ class TestMetricsEndpoint:
         assert stats["local_routed"] == 1
         assert stats["llm_routed"] == 1
         assert stats["local_hit_rate"] == 0.5
+        assert stats["per_provider"] == {"local": 1, "openai": 1}
+        assert stats["per_response_type"] == {"open web page": 1, "chat": 1}
+        assert stats["per_outcome"] == {"success": 2}
+
+    def test_provider_failure_recorded_separately(self, client, monkeypatch):
+        from backend import tech_assistant_for_seniors as app
+
+        def unavailable(prompt):
+            raise TimeoutError("provider unavailable")
+
+        monkeypatch.setattr(app, "_llm_reply", unavailable)
+        response = client.post("/chat", json={"user_input": "what is inflation"})
+        assert response.json()["type"] == "error"
+        stats = client.get("/metrics").json()
+        assert stats["per_outcome"] == {"error": 1}
+        assert stats["per_provider"] == {"openai": 1}
+        assert stats["per_response_type"] == {"error": 1}
 
     def test_metrics_tracks_tokens_and_cost(self, client) -> None:
         client.post("/chat", json={"user_input": "explain cryptocurrency"})
