@@ -11,6 +11,7 @@ ellehacks25/
 .coverage
 coverage.xml
 htmlcov/
+artifacts/selenium/
 
 # Metrics DB (local)
 *.db
