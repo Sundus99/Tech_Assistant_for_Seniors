@@ -48,7 +48,7 @@ def mock_openai_response():
 
 @pytest.fixture
 def client(monkeypatch, temp_db_path, mock_openai_response):
-    """FastAPI TestClient with OpenAI and Pinterest mocked out."""
+    """Use a temporary metrics store and restore app globals after each test."""
     monkeypatch.setenv("METRICS_DB", str(temp_db_path))
     monkeypatch.setenv("LLM_PROVIDER", "openai")
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
@@ -58,12 +58,14 @@ def client(monkeypatch, temp_db_path, mock_openai_response):
 
     # Swap in a fresh MetricsStore pointed at temp DB
     from backend.metrics import MetricsStore
-    app_module.metrics = MetricsStore(temp_db_path)
-    app_module.LLM_PROVIDER = "openai"
+    monkeypatch.setattr(app_module, "metrics", MetricsStore(temp_db_path))
+    monkeypatch.setattr(app_module, "LLM_PROVIDER", "openai")
+    monkeypatch.setattr(app_module, "_oauth_states", {})
+    monkeypatch.setattr(app_module, "_pinterest_tokens", {})
 
     # Mock OpenAI
     mock_openai = MagicMock()
     mock_openai.chat.completions.create.return_value = mock_openai_response
-    app_module.openai_client = mock_openai
+    monkeypatch.setattr(app_module, "openai_client", mock_openai)
 
     return TestClient(app_module.app)
