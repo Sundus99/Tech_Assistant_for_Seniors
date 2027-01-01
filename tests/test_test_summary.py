@@ -27,6 +27,18 @@ def test_parse_pytest_summary_counts_failures_and_errors() -> None:
     assert parse_pytest_summary(text)["errors"] == 1
 
 
+def test_only_final_summary_counts(tmp_path):
+    log = "E   expected 34 failed\n==== \x1b[32m2 passed\x1b[0m in 1s ===="
+    report = summarize(log, tmp_path / "missing.xml")
+    assert report["green"]
+    assert report["total_reported"] == 2
+
+
+def test_no_successful_execution_is_not_green(tmp_path):
+    for log in ("", "5 skipped", "no tests ran", "2 passed\nInterrupted"):
+        assert not summarize(log, tmp_path / "missing.xml")["green"]
+
+
 def test_parse_coverage_percent(tmp_path: Path) -> None:
     coverage = tmp_path / "coverage.xml"
     coverage.write_text('<coverage line-rate="0.9402"></coverage>')

@@ -14,7 +14,12 @@ _STATUS_RE = re.compile(r"(\d+)\s+(passed|failed|skipped|errors?|xfailed|xpassed
 def parse_pytest_summary(text: str) -> dict[str, int]:
     """Extract pytest terminal status counts from summary text."""
     counts = {"passed": 0, "failed": 0, "skipped": 0, "errors": 0}
-    for amount, status in _STATUS_RE.findall(text):
+    # Tracebacks can contain example summaries from the tests themselves.
+    lines = re.sub(r"\x1b\[[0-9;]*m", "", text).strip().splitlines()
+    summary = lines[-1].strip(" =") if lines else ""
+    if not re.match(r"\d+\s+\w+", summary):
+        return counts
+    for amount, status in _STATUS_RE.findall(summary):
         key = "errors" if status == "error" else status
         counts[key] = counts.get(key, 0) + int(amount)
     return counts
@@ -38,7 +43,7 @@ def summarize(pytest_output: str, coverage_xml: Path) -> dict:
         "skipped": counts.get("skipped", 0),
         "errors": counts.get("errors", 0),
         "coverage_percent": parse_coverage_percent(coverage_xml),
-        "green": counts.get("failed", 0) == 0 and counts.get("errors", 0) == 0,
+        "green": counts["passed"] > 0 and not counts["failed"] and not counts["errors"],
     }
 
 
