@@ -21,7 +21,6 @@ import os
 import shutil
 import subprocess
 import threading
-import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -213,10 +212,12 @@ class TestSidebarInjection:
         _open_sidebar(driver, local_page)
         sidebar = driver.find_element(By.ID, "chatbotSidebar")
         driver.find_element(By.ID, "gaMinBtn").click()
-        time.sleep(0.2)
+        wait = WebDriverWait(driver, 5)
+        pill = wait.until(EC.element_to_be_clickable((By.ID, "gaMinPill")))
         assert "minimized" in sidebar.get_attribute("class")
-        driver.find_element(By.ID, "gaMinPill").click()
-        time.sleep(0.2)
+        pill.click()
+        wait.until(EC.invisibility_of_element(pill))
+        wait.until(EC.visibility_of_element_located((By.ID, "micButton")))
         assert "minimized" not in sidebar.get_attribute("class")
 
     def test_no_console_errors(self, driver, local_page):
