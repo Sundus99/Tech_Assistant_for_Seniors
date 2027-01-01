@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import os
 import shutil
-import socket
 import subprocess
 import threading
 import time
@@ -111,14 +110,11 @@ def local_page(tmp_path):
     """Serve a local HTTP page so Chrome never depends on external DNS."""
     page = tmp_path / "index.html"
     page.write_text(
-        "<!doctype html><html><head><title>GrandAssist smoke</title></head>"
+        "<!doctype html><html><head><title>GrandAssist smoke</title>"
+        '<link rel="icon" href="data:,"></head>'
         "<body><main><h1>Smoke page</h1><p>Extension test host.</p></main></body></html>",
         encoding="utf-8",
     )
-
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        port = sock.getsockname()[1]
 
     class Handler(SimpleHTTPRequestHandler):
         def __init__(self, *args, **kwargs):
@@ -127,13 +123,14 @@ def local_page(tmp_path):
         def log_message(self, format, *args):  # noqa: A002
             return
 
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        yield f"http://127.0.0.1:{port}/index.html"
+        yield f"http://127.0.0.1:{server.server_port}/index.html"
     finally:
         server.shutdown()
+        server.server_close()
         thread.join(timeout=2)
 
 
@@ -225,6 +222,5 @@ class TestSidebarInjection:
     def test_no_console_errors(self, driver, local_page):
         _open_sidebar(driver, local_page)
         errors = [e for e in driver.get_log("browser")
-                  if e["level"] == "SEVERE"
-                  and "grandassist" not in e["message"].lower()]
+                  if e["level"] == "SEVERE"]
         assert not errors, f"Console errors: {errors}"
