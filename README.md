@@ -5,7 +5,7 @@
 
 [![CI](https://github.com/ksenera/Tech_Assistant_for_Seniors/actions/workflows/ci.yml/badge.svg)](https://github.com/ksenera/Tech_Assistant_for_Seniors/actions/workflows/ci.yml)
 ![Coverage](https://img.shields.io/badge/coverage-94%25-brightgreen)
-![Tests](https://img.shields.io/badge/backend-82%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/non--browser-86%20passing-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
 ![Manifest](https://img.shields.io/badge/chrome-manifest%20v3-blue)
 
@@ -22,9 +22,9 @@ Results from the 100-query benchmark in `benchmarks/queries.json` (run `python -
 | Intent classification accuracy         | **100%** on 100 senior-phrased queries  |
 | Queries resolved without an LLM call   | **36%** (deflection rate)               |
 | Projected OpenAI savings at 5k q/day   | **~$4.20 / month** (~36% call reduction)|
-| Backend test run                       | **82 passed**                           |
-| Unit test coverage                     | **94.08%**                              |
-| Browser smoke tests                    | Selenium Chrome job in GitHub Actions   |
+| Backend and tooling tests              | **86 passed**                           |
+| Backend line coverage                  | **94.08%**                              |
+| Sidebar smoke tests in Chrome          | **5 passed** in a separate local run    |
 | LLM providers                          | mock, Gemini, OpenAI, Ollama            |
 
 Why this matters: every query handled by the local router avoids an unnecessary LLM call. Knowledge questions ("what is inflation") still use the configured LLM provider. That is the right tradeoff.
@@ -156,7 +156,10 @@ OLLAMA_MODEL=llama3.2
 
 ```bash
 pytest                                        # full suite with coverage gate (80%)
-pytest tests/test_intent_router.py -v         # just the router
+pytest tests/test_intent_router.py -v --no-cov  # just the router
+GRANDASSIST_SKIP_SELENIUM=1 python3 -m pytest  # backend and tooling
+# Ignore stale ChromeDriver binaries on PATH. Selenium needs no Python coverage gate.
+SE_SKIP_DRIVER_IN_PATH=true python3 -m pytest tests/test_selenium_smoke.py --no-cov
 python -m benchmarks.run_benchmark             # generate resume metrics
 ```
 
@@ -202,7 +205,7 @@ Scopes required: `pins:read`, `boards:read`, `user_accounts:read`. Users authori
 │   ├── scripts/{background,content}.js
 │   ├── sidebar/{sidebar.html,sidebar.css}
 │   └── images/icon-{16,48,128}.png
-├── tests/                        # 82 backend tests plus Selenium Chrome smoke tests
+├── tests/                        # Backend, tooling and Chrome sidebar checks
 ├── benchmarks/                   # evaluation harness + ground-truth queries
 └── .github/workflows/ci.yml      # runs tests + benchmark + manifest validation
 ```
@@ -217,7 +220,7 @@ Scopes required: `pins:read`, `boards:read`, `user_accounts:read`. Users authori
 - **Added SQLite request metrics**: `/metrics` endpoint with cost tracking
 - **Added Pinterest API v5** integration (OAuth + pin search)
 - **Redesigned sidebar**: WCAG AA compliant, font scaling, minimize, drag
-- **Added test suite**: 82 backend tests, Selenium Chrome smoke tests, 94% coverage, CI-gated at 80%
+- **Added test suite**: Backend and tooling tests, Selenium sidebar checks and an 80% backend coverage gate
 - **Added benchmark harness**: 100-query evaluation with expected-intent accuracy and local-routing rate
 - **Manifest v3 hardening**: explicit host permissions, service worker cleanup
 
